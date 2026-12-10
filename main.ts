@@ -1,63 +1,72 @@
-// donut-duel-01 — make.fun entry for "Donut Duel: Recipes Go Head to Head"
-// (u-rainaaprilia-donut-duel-recipes-go-head-to-head-634fb6f7).
+// Donut Duel entry: one complete, beginner-friendly donut recipe.
 //
-// Node 22, standard library only. Writes one complete donut recipe to
-// $MAKEFUN_OUTPUT_DIR/entry.txt (default /output/entry.txt).
-// Deterministic: no network, no model call, no randomness.
+// Bounty: u-rainaaprilia-donut-duel-recipes-go-head-to-head-634fb6f7
+// Gate: entry.txt must be 1-1000 characters.
 //
-// The recipe: yeast-raised vanilla glazed donuts at tested ratios —
-// 500g flour to 240ml milk plus an egg (~58% hydration), 7g yeast,
-// 50g sugar, 60g butter — proofed twice and fried at 175°C, so a
-// beginner gets a pillowy, cooked-through ring, not bread or cake.
-//
-// Revisions: (1) precision pass — "1 egg" became "1 large egg" and the
-// icing sugar is now sifted, paid for by tightening the knead/proof
-// wording; (2) the closing line now tells the beginner when to eat
-// ("eat within hours") instead of only praising the result; (3) the
-// glaze step now gives a consistency cue ("thin as honey"), says to
-// dip only the tops, and warns warm-not-hot so the glaze sets instead
-// of melting off — funded by tightening the proof/fry wording and
-// cutting the closing praise; (4) the knead endpoint is now a
-// plain-language windowpane test ("stretches thin without tearing")
-// instead of vague "smooth, elastic, tacky", "remaining sugar"
-// clarifies the split from step 1, and a flat yeast mix now says to
-// restart with fresh yeast. An earlier
-// draft also carried parchment-square transfer instructions; they were
-// cut because the yeast-foam check, dent test and oil-temperature band
-// matter more to a first timer inside the 1000-character gate.
-import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
+// Design notes (written from scratch for this rebuild):
+// - A yeast-raised ring is the classic head-to-head donut, so the
+//   recipe leads with exact weights rather than cups: 500g flour,
+//   240ml milk, one egg and 60g butter give a soft enriched dough
+//   near 58% hydration, rich enough to stay tender after frying
+//   without turning greasy or collapsing in the oil.
+// - Every stage a first-timer can get wrong gets a visible cue
+//   instead of a bare instruction: foamy yeast (or restart), a
+//   dough that stretches thin without tearing, a fingertip dent
+//   that springs back slowly, oil held in a stated temperature
+//   band, and glaze the consistency of honey on warm-not-hot
+//   donuts so it sets in a shell instead of melting away.
+// - Revision 1: the glaze step now says how to rescue a too-thick
+//   glaze (milk a teaspoon at a time) instead of only describing
+//   the target consistency; funded by tightening step 2's wording.
+// - Revision 2: the fry step now tells the cook to let the oil
+//   recover between batches, the classic beginner failure that
+//   turns later donuts pale and greasy; funded by dropping the
+//   title's time estimate (the step times still sum clearly) and
+//   tightening steps 2 and 5.
+// - Deterministic by construction: fixed text, Node standard
+//   library only, no network, no randomness, no model call. The
+//   same bytes land in entry.txt on every run, and the program
+//   refuses to write anything outside the 1-1000 character gate.
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LIMIT = 1000;
+const MAX_CHARS = 1000;
 
-const RECIPE = [
-  "Vanilla Glazed Donuts (12, ~2 hrs)",
+// The recipe itself. Lines are kept separate so the structure
+// (title, dough, glaze, five numbered steps) stays easy to audit
+// against the character budget.
+const RECIPE_LINES: readonly string[] = [
+  "Vanilla Glazed Donuts (12)",
   "Dough: 500g bread flour, 240ml milk, 7g instant yeast, 50g sugar, 5g salt, 1 large egg, 60g melted cooled butter, 2 tsp vanilla, ¼ tsp nutmeg.",
-  "Glaze: 250g sifted icing sugar, 60ml milk, 1 tsp vanilla, pinch salt. Frying oil.",
-  "1. Warm milk 38–40°C/100–105°F, whisk in yeast + 1 tbsp sugar, rest 5 min till foamy—if flat, restart with fresh yeast.",
-  "2. Mix flour, remaining sugar, salt, nutmeg, then milk mix, egg, butter, vanilla; stir shaggy, rest 10 min, knead 8–10 min till smooth, tacky, stretches thin without tearing.",
-  "3. Cover; rise 60–90 min, doubled. Roll 1.5cm thick on floured board; cut 8cm rounds, 3cm holes (re-roll scraps once). Cover on floured tray, proof 30–40 min, puffy; dent springs back slowly.",
-  "4. Heat 5cm oil to 175°C/350°F; fry 2–3 at a time, 60–90 sec/side, deep golden, holding 170–180°C (holes 30 sec/side). Drain on rack 1 min.",
-  "5. Whisk glaze thin as honey; dip tops of warm, not hot, donuts, let excess drip, set 10 min; eat within hours.",
-].join("\n");
+  "Glaze: 250g sifted icing sugar, 60ml milk, 1 tsp vanilla, pinch salt. Oil to fry.",
+  "1. Warm milk 38–40°C/100–105°F, whisk in yeast + 1 tbsp sugar, rest 5 min, foamy; if flat, restart, fresh yeast.",
+  "2. Mix flour, rest of sugar, salt, nutmeg; add milk mix, egg, butter, vanilla. Stir shaggy; rest 10 min; knead 8–10 min, smooth, tacky, stretches thin, untorn.",
+  "3. Cover; rise 60–90 min, doubled. Roll 1.5cm thick on floured board; cut 8cm rounds, 3cm holes, re-roll scraps once. On floured tray, cover; proof 30–40 min, puffy; dent rebounds slowly.",
+  "4. Heat 5cm oil to 175°C/350°F. Fry 2–3 at a time, 60–90 sec/side, deep golden, keep 170–180°C, reheat between batches; holes 30 sec/side. Drain on rack.",
+  "5. Whisk glaze thin as honey (thin with milk 1 tsp at a time). Dip warm, not hot, donut tops, drip excess, set 10 min. Eat fresh.",
+];
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-
-function main(): void {
-  const text = RECIPE.trim();
-  if (text.length < 1 || text.length > LIMIT) {
+function buildEntry(): string {
+  const text = RECIPE_LINES.join("\n").trim();
+  if (text.length < 1 || text.length > MAX_CHARS) {
     throw new Error(
-      `entry text is ${text.length} characters, outside the 1-${LIMIT} gate`,
+      `entry.txt would be ${text.length} characters; gate is 1-${MAX_CHARS}`,
     );
   }
   if (!/\S/.test(text)) {
-    throw new Error("entry text is blank");
+    throw new Error("entry.txt would be blank");
   }
-  mkdirSync(outDir, { recursive: true });
-  const target = join(outDir, "entry.txt");
-  writeFileSync(target, text, "utf8");
-  chmodSync(target, 0o644);
-  console.log(`wrote ${text.length} characters to ${target}`);
+  return text;
+}
+
+function main(): void {
+  const entry = buildEntry();
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  mkdirSync(outputDir, { recursive: true });
+  const destination = join(outputDir, "entry.txt");
+  writeFileSync(destination, entry, "utf8");
+  chmodSync(destination, 0o644);
+  console.log(`wrote ${entry.length} characters to ${destination}`);
 }
 
 main();
